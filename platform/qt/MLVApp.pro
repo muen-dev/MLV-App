@@ -264,7 +264,13 @@ SOURCES += \
     ../../src/librtprocess/src/postprocess/hilite_recon.cc \
     ../../src/librtprocess/src/preprocess/CA_correct.cc \
     ../../src/librtprocess/src/include/librtprocesswrapper.cpp \
-    ../../src/debayer/ahdOld.c
+    ../../src/debayer/ahdOld.c \
+    ../../src/batch/BatchContext.cpp \
+    ../../src/batch/BatchLogger.cpp \
+    ../../src/batch/BatchRunner.cpp \
+    ../../src/batch/HeadlessCdngExport.cpp \
+    ../../src/batch/ReceiptApplier.cpp \
+    ../../src/batch/ReceiptLoader.cpp
 
 jpeg2k_enabled {
     OPENJPH = ../../src/mlv/OpenJPH
@@ -438,7 +444,14 @@ HEADERS += MainWindow.h \
     ../../src/librtprocess/src/include/xtranshelper.h \
     ../../src/librtprocess/src/include/librtprocesswrapper.h \
     ../../src/librtprocess/src/include/sleef.h \
-    ../../src/librtprocess/src/include/sleefsseavx.h
+    ../../src/librtprocess/src/include/sleefsseavx.h \
+    ../../src/batch/BatchContext.h \
+    ../../src/batch/BatchLogger.h \
+    ../../src/batch/BatchRunner.h \
+    ../../src/batch/BatchTypes.h \
+    ../../src/batch/HeadlessCdngExport.h \
+    ../../src/batch/ReceiptApplier.h \
+    ../../src/batch/ReceiptLoader.h
 
 jpeg2k_enabled {
     HEADERS += \
