@@ -11,7 +11,7 @@ win32{
     else: CONFIG += c++14
 }
 else{
-    greaterThan(QT_MAJOR_VERSION, 5): CONFIG   += c++15
+    greaterThan(QT_MAJOR_VERSION, 5): CONFIG   += c++17
     else: CONFIG += c++14
 }
 
@@ -65,29 +65,31 @@ macx: LIBS += -framework CoreVideo \
 
 macx{
     #OpenMP on macOS: first install llvm and openssl via brew, setup llvm kit & compiler in Qt settings!
-    equals(QT_ARCH, x86_64) {
+    # QT_ARCH comes from Qt's build (x86_64 for the official universal Qt 6
+    # packages), so use the host arch here to pick the native toolchain.
+    contains(QMAKE_HOST.arch, x86_64) {
         QMAKE_CC = /usr/local/opt/llvm/bin/clang
         QMAKE_CXX = /usr/local/opt/llvm/bin/clang++
         QMAKE_LINK = /usr/local/opt/llvm/bin/clang++
         QMAKE_CFLAGS += -fopenmp -ftree-vectorize
-        QMAKE_CXXFLAGS += -fopenmp -std=c++15 -ftree-vectorize
-        INCLUDEPATH += -I/usr/local/opt/llvm/include
+        QMAKE_CXXFLAGS += -fopenmp -std=c++17 -ftree-vectorize
+        INCLUDEPATH += /usr/local/opt/llvm/include
         LIBS += -L/usr/local/opt/llvm/lib -lomp -lc++ -lc++abi -L/usr/local/opt/openssl/lib -lssl
         QMAKE_MACOSX_DEPLOYMENT_TARGET = 10.8
     }
     #Qt5 on Apple Silicon with openMP: install llvm and openssl via brew, build Qt5 from source
-    equals(QT_ARCH, arm64) {
+    contains(QMAKE_HOST.arch, arm64) {
         DEFINES += __SSE2__
         QMAKE_CC = /opt/homebrew/opt/llvm/bin/clang
         QMAKE_CXX = /opt/homebrew/opt/llvm/bin/clang++
         QMAKE_LINK = /opt/homebrew/opt/llvm/bin/clang++
         QMAKE_CFLAGS += -fopenmp -ftree-vectorize -fno-math-errno
-        QMAKE_CXXFLAGS += -fopenmp -std=c++15 -ftree-vectorize -fno-math-errno
+        QMAKE_CXXFLAGS += -fopenmp -std=c++17 -ftree-vectorize -fno-math-errno
         QMAKE_CFLAGS_RELEASE -= -O2
         QMAKE_CFLAGS_RELEASE += -O3
         QMAKE_CXXFLAGS_RELEASE -= -O2
         QMAKE_CXXFLAGS_RELEASE += -O3
-        INCLUDEPATH += -I/opt/homebrew/opt/llvm/include \
+        INCLUDEPATH += /opt/homebrew/opt/llvm/include \
                        ../../src/mlv/OpenJPH/sse2neon
         LIBS += -L/opt/homebrew/opt/llvm/lib -lomp -L/opt/homebrew/opt/llvm/lib/unwind -lunwind -L/opt/homebrew/opt/openssl/lib -lssl -L/opt/homebrew/opt/llvm/lib/c++ -lc++ -lc++abi
         QMAKE_MACOSX_DEPLOYMENT_TARGET = 11.7
