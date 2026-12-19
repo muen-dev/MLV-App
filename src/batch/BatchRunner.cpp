@@ -246,7 +246,10 @@ ProcessResult BatchRunner::exportSingleFile(const QString &mlvPath,
 
     /* ---- Derive export parameters from receipt ----
      * cutIn/cutOut: use receipt values if set, else export all frames.
-     * stretchX/Y: use receipt values if set, else no stretch.
+     * stretchX/Y: use receipt values if set. A missing/negative stretchY
+     * means "auto": mirror MLV App's initial-load detection from the RAWC
+     * sampling metadata (getMlvAspectRatio). 1x3 readout -> sampling ratio
+     * 0.3333 -> horizontal 3x stretch in HeadlessCdngExport.
      * NOTE: These must be computed BEFORE resume logic (which adjusts cutIn)
      * and BEFORE applyToMlv (which may mutate receipt fields). */
     uint32_t cutIn  = receipt->cutIn();
@@ -258,9 +261,22 @@ ProcessResult BatchRunner::exportSingleFile(const QString &mlvPath,
 
     double stretchX = receipt->stretchFactorX();
     double stretchY = receipt->stretchFactorY();
-    /* -1 = uninitialized (never loaded); use no-stretch defaults */
     if( stretchX <= 0 ) stretchX = STRETCH_H_100;
-    if( stretchY <= 0 ) stretchY = STRETCH_V_100;
+    if( stretchY <= 0 )
+    {
+        const float ratioV = getMlvAspectRatio( mlvObject );
+        if( ratioV > 0.9f && ratioV < 1.1f ) stretchY = STRETCH_V_100;
+        else if( ratioV > 1.6f && ratioV < 1.7f ) stretchY = STRETCH_V_167;
+        else if( ratioV > 2.9f && ratioV < 3.1f ) stretchY = STRETCH_V_300;
+        else if( ratioV > 0.0f ) stretchY = STRETCH_V_033;
+        else stretchY = STRETCH_V_100;
+
+        BatchLogger::out(QStringLiteral("[BATCH] ASPECT %1 auto ratio=%2 stretchX=%3 stretchY=%4\n")
+                             .arg( baseName )
+                             .arg( ratioV, 0, 'f', 4 )
+                             .arg( stretchX, 0, 'f', 4 )
+                             .arg( stretchY, 0, 'f', 4 ));
+    }
 
     /* ---- Resume logic (--resume flag) ----
      * Scan the output subfolder for existing DNG files.  If the clip is

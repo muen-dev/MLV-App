@@ -10,19 +10,21 @@
 #include "../../src/batch/BatchContext.h"
 #include "../../src/batch/BatchRunner.h"
 #include "../../src/batch/BatchLogger.h"
+#include "../../src/batch/HeadlessThumbnail.h"
 
 #include <QCommandLineParser>
 #include <QTextStream>
 #include <cstring>
 
-/* Raw argv scan for "--batch" BEFORE QApplication is constructed.
+/* Raw argv scan for headless modes BEFORE QApplication is constructed.
  * QCommandLineParser needs QApplication, but we need to know the
  * mode early to skip MainWindow creation entirely in batch mode. */
 static bool hasBatchFlag(int argc, char *argv[])
 {
     for (int i = 1; i < argc; ++i)
     {
-        if (std::strcmp(argv[i], "--batch") == 0) return true;
+        if (std::strcmp(argv[i], "--batch") == 0 ||
+            std::strcmp(argv[i], "--thumbnail") == 0) return true;
     }
     return false;
 }
@@ -31,7 +33,7 @@ static int runBatch(QCoreApplication &app)
 {
     QCommandLineParser parser;
     parser.setApplicationDescription(
-        QStringLiteral("MLVApp batch mode — headless Cinema DNG export"));
+        QStringLiteral("MLVApp headless mode — Cinema DNG export and thumbnails"));
 
     /* Do NOT call parser.addHelpOption() — on Windows/Qt it triggers a
      * QMessageBox.  We handle -h/--help manually below. */
@@ -47,15 +49,20 @@ static int runBatch(QCoreApplication &app)
         QStringLiteral("Run in headless batch export mode."));
     parser.addOption(batchOpt);
 
+    QCommandLineOption thumbnailOpt(
+        QStringLiteral("thumbnail"),
+        QStringLiteral("Generate one JPEG preview for an MLV file."));
+    parser.addOption(thumbnailOpt);
+
     QCommandLineOption inputOpt(
         QStringList() << QStringLiteral("i") << QStringLiteral("input"),
-        QStringLiteral("Input MLV file or folder path."),
+        QStringLiteral("Input MLV file (or folder for batch mode)."),
         QStringLiteral("path"));
     parser.addOption(inputOpt);
 
     QCommandLineOption outputOpt(
         QStringList() << QStringLiteral("o") << QStringLiteral("output"),
-        QStringLiteral("Output directory for exported DNG sequences."),
+        QStringLiteral("Output folder for DNGs, or JPEG path for --thumbnail."),
         QStringLiteral("path"));
     parser.addOption(outputOpt);
 
@@ -91,6 +98,20 @@ static int runBatch(QCoreApplication &app)
         QStringLiteral("Skip clips whose DNG output already matches expected frame count."));
     parser.addOption(resumeOpt);
 
+    QCommandLineOption widthOpt(
+        QStringLiteral("width"),
+        QStringLiteral("Thumbnail width in pixels."),
+        QStringLiteral("pixels"),
+        QStringLiteral("480"));
+    parser.addOption(widthOpt);
+
+    QCommandLineOption profileOpt(
+        QStringLiteral("profile"),
+        QStringLiteral("MLV App profile index for the thumbnail (1 = Tonemapped)."),
+        QStringLiteral("index"),
+        QStringLiteral("1"));
+    parser.addOption(profileOpt);
+
     parser.process(app);
 
     /* Init log file mirror as early as possible so that --help and
@@ -104,6 +125,25 @@ static int runBatch(QCoreApplication &app)
         BatchLogger::out(parser.helpText() + QStringLiteral("\n"));
         BatchLogger::shutdown();
         return 0;
+    }
+
+    if( parser.isSet(thumbnailOpt) )
+    {
+        if( !parser.isSet(inputOpt) || !parser.isSet(outputOpt) )
+        {
+            BatchLogger::err(QStringLiteral("[THUMB] ERROR: --input and --output are required.\n\n"));
+            BatchLogger::err(parser.helpText() + QStringLiteral("\n"));
+            BatchLogger::shutdown();
+            return 2;
+        }
+        const int width = parser.value(widthOpt).toInt();
+        const int profile = parser.value(profileOpt).toInt();
+        const int code = HeadlessThumbnail::generate(parser.value(inputOpt),
+                                                     parser.value(outputOpt),
+                                                     width > 0 ? width : 480,
+                                                     profile);
+        BatchLogger::shutdown();
+        return code;
     }
 
     /* --input and --output are required in batch mode */
