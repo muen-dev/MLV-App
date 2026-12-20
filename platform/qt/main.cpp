@@ -11,6 +11,7 @@
 #include "../../src/batch/BatchRunner.h"
 #include "../../src/batch/BatchLogger.h"
 #include "../../src/batch/HeadlessThumbnail.h"
+#include "../../src/batch/DngStretchBaker.h"
 
 #include <QCommandLineParser>
 #include <QTextStream>
@@ -24,7 +25,8 @@ static bool hasBatchFlag(int argc, char *argv[])
     for (int i = 1; i < argc; ++i)
     {
         if (std::strcmp(argv[i], "--batch") == 0 ||
-            std::strcmp(argv[i], "--thumbnail") == 0) return true;
+            std::strcmp(argv[i], "--thumbnail") == 0 ||
+            std::strcmp(argv[i], "--bake-dng") == 0) return true;
     }
     return false;
 }
@@ -124,6 +126,24 @@ static int runBatch(QCoreApplication &app)
         QStringLiteral("1"));
     parser.addOption(presetOpt);
 
+    QCommandLineOption bakeStretchOpt(
+        QStringLiteral("bake-stretch"),
+        QStringLiteral("Bake the horizontal readout stretch into uncompressed 14-bit RGGB DNG pixels."));
+    parser.addOption(bakeStretchOpt);
+
+    QCommandLineOption bakeDngOpt(
+        QStringLiteral("bake-dng"),
+        QStringLiteral("Bake an existing uncompressed 14-bit RGGB DNG into a wider square-pixel DNG (test/repair helper)."),
+        QStringLiteral("path"));
+    parser.addOption(bakeDngOpt);
+
+    QCommandLineOption bakeFactorOpt(
+        QStringLiteral("bake-factor"),
+        QStringLiteral("Horizontal factor for --bake-dng (default 3)."),
+        QStringLiteral("factor"),
+        QStringLiteral("3"));
+    parser.addOption(bakeFactorOpt);
+
     parser.process(app);
 
     /* Init log file mirror as early as possible so that --help and
@@ -135,6 +155,27 @@ static int runBatch(QCoreApplication &app)
     if( parser.isSet(helpOpt) )
     {
         BatchLogger::out(parser.helpText() + QStringLiteral("\n"));
+        BatchLogger::shutdown();
+        return 0;
+    }
+
+    if( parser.isSet(bakeDngOpt) )
+    {
+        bool factorOk = false;
+        const int factor = parser.value(bakeFactorOpt).toInt(&factorOk);
+        if( !factorOk || factor < 2 )
+        {
+            BatchLogger::err(QStringLiteral("[BAKE] ERROR: --bake-factor must be 2 or more.\n"));
+            BatchLogger::shutdown();
+            return 2;
+        }
+        QString error;
+        if( !DngStretchBaker::bakeFile(parser.value(bakeDngOpt), factor, &error) )
+        {
+            BatchLogger::err(error + QStringLiteral("\n"));
+            BatchLogger::shutdown();
+            return 1;
+        }
         BatchLogger::shutdown();
         return 0;
     }
@@ -177,6 +218,7 @@ static int runBatch(QCoreApplication &app)
     bool resume         = parser.isSet(resumeOpt);
     bool videoExport    = parser.isSet(videoOpt);
     const int videoPreset = parser.value(presetOpt).toInt();
+    const bool bakeStretch = parser.isSet(bakeStretchOpt);
 
     if( videoExport && ( videoPreset < 0 || videoPreset > 12 ) )
     {
@@ -195,6 +237,7 @@ static int runBatch(QCoreApplication &app)
     BatchContext::setResumeEnabled(resume);
     BatchContext::setVideoExportEnabled(videoExport);
     BatchContext::setVideoPresetIndex(videoPreset);
+    BatchContext::setBakeStretchEnabled(bakeStretch);
 
     int exitCode = BatchRunner::run(inputPath, outputPath);
     BatchLogger::shutdown();

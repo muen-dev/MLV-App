@@ -1,5 +1,7 @@
 #include "HeadlessCdngExport.h"
 #include "BatchLogger.h"
+#include "BatchContext.h"
+#include "DngStretchBaker.h"
 
 #include "../../platform/qt/StretchFactors.h"
 /* SystemMemory.h defines a non-inline function; rename its copy here so it
@@ -232,6 +234,42 @@ ProcessResult HeadlessCdngExport::exportClip(mlvObject_t *mlvObject,
                               .arg( clipBaseName )
                               .arg( result.framesExported )
                               .arg( result.elapsedSeconds, 0, 'f', 1 ) );
+
+        if( BatchContext::bakeStretchEnabled() )
+        {
+            bool vertical = false;
+            double horizontal = stretchX > 0 ? stretchX : 1.0;
+            if( std::fabs( stretchY - STRETCH_V_033 ) < 0.001 ) horizontal *= 3.0;
+            else if( stretchY > 1.2 ) vertical = true;
+            const double rounded = std::round( horizontal );
+            const int factor = int( rounded );
+            if( vertical || factor < 1 || std::fabs( horizontal - rounded ) > 0.001 )
+            {
+                result.success = false;
+                result.errorMessage = QStringLiteral(
+                    "--bake-stretch supports horizontal integer stretch only (got factor %1, verticalY %2)" )
+                    .arg( horizontal, 0, 'f', 4 ).arg( stretchY, 0, 'f', 4 );
+                return result;
+            }
+            if( factor > 1 )
+            {
+                BatchLogger::out( QStringLiteral( "[BATCH] BAKE %1 frames=%2 factor=%3\n" )
+                                      .arg( clipBaseName ).arg( cutOut - cutIn + 1 ).arg( factor ) );
+                for( uint32_t frame = start; frame < end; ++frame )
+                {
+                    const QString dngPath = pathName + "/" + QStringLiteral( "%1_%2.dng" )
+                        .arg( clipBaseName )
+                        .arg( getMlvFrameNumber( mlvObject, frame ), 6, 10, QChar( '0' ) );
+                    QString bakeError;
+                    if( !DngStretchBaker::bakeFile( dngPath, factor, &bakeError ) )
+                    {
+                        result.success = false;
+                        result.errorMessage = bakeError;
+                        return result;
+                    }
+                }
+            }
+        }
     }
 
     return result;

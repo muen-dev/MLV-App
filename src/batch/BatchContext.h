@@ -37,6 +37,9 @@ public:
     static void setVideoPresetIndex(int index);
     static int videoPresetIndex();
 
+    static void setBakeStretchEnabled(bool enabled);
+    static bool bakeStretchEnabled();
+
 private:
     BatchContext() = delete; /* Pure static — no instances */
 
@@ -47,6 +50,7 @@ private:
     static bool s_resumeEnabled;
     static bool s_videoExportEnabled;
     static int s_videoPresetIndex;
+    static bool s_bakeStretchEnabled;
     static QString s_logPath;
     static QString s_receiptPath;
 };

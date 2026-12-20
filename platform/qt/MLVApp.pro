@@ -271,6 +271,7 @@ SOURCES += \
     ../../src/batch/HeadlessCdngExport.cpp \
     ../../src/batch/HeadlessThumbnail.cpp \
     ../../src/batch/HeadlessVideoExport.cpp \
+    ../../src/batch/DngStretchBaker.cpp \
     ../../src/batch/ReceiptApplier.cpp \
     ../../src/batch/ReceiptLoader.cpp
 
@@ -454,6 +455,7 @@ HEADERS += MainWindow.h \
     ../../src/batch/HeadlessCdngExport.h \
     ../../src/batch/HeadlessThumbnail.h \
     ../../src/batch/HeadlessVideoExport.h \
+    ../../src/batch/DngStretchBaker.h \
     ../../src/batch/ReceiptApplier.h \
     ../../src/batch/ReceiptLoader.h
 

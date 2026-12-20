@@ -8,6 +8,7 @@ bool BatchContext::s_useDefaultReceipt = false;
 bool BatchContext::s_resumeEnabled = false;
 bool BatchContext::s_videoExportEnabled = false;
 int BatchContext::s_videoPresetIndex = 1;
+bool BatchContext::s_bakeStretchEnabled = false;
 QString BatchContext::s_logPath;
 QString BatchContext::s_receiptPath;
 
@@ -37,3 +38,6 @@ bool BatchContext::videoExportEnabled() { return s_videoExportEnabled; }
 
 void BatchContext::setVideoPresetIndex(int index) { s_videoPresetIndex = index; }
 int BatchContext::videoPresetIndex() { return s_videoPresetIndex; }
+
+void BatchContext::setBakeStretchEnabled(bool enabled) { s_bakeStretchEnabled = enabled; }
+bool BatchContext::bakeStretchEnabled() { return s_bakeStretchEnabled; }
