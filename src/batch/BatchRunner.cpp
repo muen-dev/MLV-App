@@ -2,6 +2,7 @@
 #include "BatchContext.h"
 #include "BatchLogger.h"
 #include "HeadlessCdngExport.h"
+#include "HeadlessVideoExport.h"
 #include "ReceiptLoader.h"
 #include "ReceiptApplier.h"
 
@@ -282,7 +283,7 @@ ProcessResult BatchRunner::exportSingleFile(const QString &mlvPath,
      * Scan the output subfolder for existing DNG files.  If the clip is
      * already fully exported, skip it entirely (exit 0, no file deletion).
      * If partially exported, advance cutIn past the last completed frame. */
-    if( BatchContext::resumeEnabled() )
+    if( BatchContext::resumeEnabled() && !BatchContext::videoExportEnabled() )
     {
         QString subFolder = outputRoot + QStringLiteral("/") + baseName;
         QDir subDir(subFolder);
@@ -396,6 +397,32 @@ ProcessResult BatchRunner::exportSingleFile(const QString &mlvPath,
 
     /* Print runtime FINGERPRINT — proves settings reached the pipeline */
     ReceiptApplier::printFingerprint( mlvObject, processingObject );
+
+    if( BatchContext::videoExportEnabled() )
+    {
+        const VideoProcessResult video = HeadlessVideoExport::exportClip(
+            mlvObject,
+            processingObject,
+            outputRoot,
+            baseName,
+            effectiveCutIn,
+            cutOut,
+            stretchX,
+            stretchY,
+            BatchContext::videoPresetIndex() );
+
+        result.success = video.success;
+        result.errorMessage = video.errorMessage;
+        result.framesExported = video.framesExported;
+        result.framesSkipped = video.framesSkipped;
+        result.elapsedSeconds = video.elapsedSeconds;
+        result.outputFile = video.outputFile;
+        result.isVideo = true;
+
+        freeMlvObject( mlvObject );
+        freeProcessingObject( processingObject );
+        return result;
+    }
 
     /* Export CDNG sequence */
     result = HeadlessCdngExport::exportClip(

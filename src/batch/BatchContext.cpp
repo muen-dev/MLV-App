@@ -6,6 +6,8 @@ bool BatchContext::s_skipErrors = false;
 bool BatchContext::s_verbose = false;
 bool BatchContext::s_useDefaultReceipt = false;
 bool BatchContext::s_resumeEnabled = false;
+bool BatchContext::s_videoExportEnabled = false;
+int BatchContext::s_videoPresetIndex = 1;
 QString BatchContext::s_logPath;
 QString BatchContext::s_receiptPath;
 
@@ -29,3 +31,9 @@ bool BatchContext::useDefaultReceipt() { return s_useDefaultReceipt; }
 
 void BatchContext::setResumeEnabled(bool enabled) { s_resumeEnabled = enabled; }
 bool BatchContext::resumeEnabled() { return s_resumeEnabled; }
+
+void BatchContext::setVideoExportEnabled(bool enabled) { s_videoExportEnabled = enabled; }
+bool BatchContext::videoExportEnabled() { return s_videoExportEnabled; }
+
+void BatchContext::setVideoPresetIndex(int index) { s_videoPresetIndex = index; }
+int BatchContext::videoPresetIndex() { return s_videoPresetIndex; }

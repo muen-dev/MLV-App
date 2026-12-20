@@ -31,6 +31,12 @@ public:
     static void setResumeEnabled(bool enabled);
     static bool resumeEnabled();
 
+    static void setVideoExportEnabled(bool enabled);
+    static bool videoExportEnabled();
+
+    static void setVideoPresetIndex(int index);
+    static int videoPresetIndex();
+
 private:
     BatchContext() = delete; /* Pure static — no instances */
 
@@ -39,6 +45,8 @@ private:
     static bool s_verbose;
     static bool s_useDefaultReceipt;
     static bool s_resumeEnabled;
+    static bool s_videoExportEnabled;
+    static int s_videoPresetIndex;
     static QString s_logPath;
     static QString s_receiptPath;
 };

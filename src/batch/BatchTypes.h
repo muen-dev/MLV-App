@@ -26,6 +26,8 @@ struct ProcessResult
     int framesExported = 0;
     int framesSkipped = 0;
     double elapsedSeconds = 0.0;
+    QString outputFile;
+    bool isVideo = false;
 };
 
 #endif // BATCHTYPES_H

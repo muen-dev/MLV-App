@@ -112,6 +112,18 @@ static int runBatch(QCoreApplication &app)
         QStringLiteral("1"));
     parser.addOption(profileOpt);
 
+    QCommandLineOption videoOpt(
+        QStringLiteral("export-video"),
+        QStringLiteral("Export processed ProRes 4444 with an MLV App Profile Preset."));
+    parser.addOption(videoOpt);
+
+    QCommandLineOption presetOpt(
+        QStringLiteral("preset"),
+        QStringLiteral("MLV App profile index for --export-video (0-12)."),
+        QStringLiteral("index"),
+        QStringLiteral("1"));
+    parser.addOption(presetOpt);
+
     parser.process(app);
 
     /* Init log file mirror as early as possible so that --help and
@@ -163,6 +175,15 @@ static int runBatch(QCoreApplication &app)
     bool useDefaultReceipt  = parser.isSet(defaultReceiptOpt);
 
     bool resume         = parser.isSet(resumeOpt);
+    bool videoExport    = parser.isSet(videoOpt);
+    const int videoPreset = parser.value(presetOpt).toInt();
+
+    if( videoExport && ( videoPreset < 0 || videoPreset > 12 ) )
+    {
+        BatchLogger::err(QStringLiteral("[BATCH] ERROR: --preset must be between 0 and 12.\n"));
+        BatchLogger::shutdown();
+        return 2;
+    }
 
     /* Store in BatchContext for global access */
     BatchContext::setBatchMode(true);
@@ -172,6 +193,8 @@ static int runBatch(QCoreApplication &app)
     BatchContext::setReceiptPath(receiptPath);
     BatchContext::setUseDefaultReceipt(useDefaultReceipt);
     BatchContext::setResumeEnabled(resume);
+    BatchContext::setVideoExportEnabled(videoExport);
+    BatchContext::setVideoPresetIndex(videoPreset);
 
     int exitCode = BatchRunner::run(inputPath, outputPath);
     BatchLogger::shutdown();
