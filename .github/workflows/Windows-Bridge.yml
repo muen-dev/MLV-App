@@ -50,6 +50,10 @@ jobs:
 
       - name: Assemble Windows runtime
         run: |
+          $qtRoot = Split-Path (Split-Path $env:QT_ROOT_DIR -Parent) -Parent
+          $mingwBin = Get-ChildItem (Join-Path $qtRoot 'Tools') -Directory | Where-Object { $_.Name -like '*mingw*64*' } | ForEach-Object { Join-Path $_.FullName 'bin' } | Where-Object { Test-Path (Join-Path $_ 'g++.exe') } | Select-Object -First 1
+          if (-not $mingwBin) { throw '64-bit MinGW bin directory not found in Qt Tools.' }
+          $env:PATH = "$mingwBin;$env:PATH"
           $release = Join-Path $env:GITHUB_WORKSPACE 'platform\build\release'
           $exe = Join-Path $release 'MLVApp.exe'
           if (-not (Test-Path $exe)) { throw "MLVApp.exe was not produced at $exe" }
