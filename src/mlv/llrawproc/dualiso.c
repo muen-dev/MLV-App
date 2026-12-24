@@ -580,7 +580,7 @@ static int identify_bright_and_dark_fields(struct raw_info raw_info, uint16_t * 
         // Create a local histogram for each thread
         int local_hist[16384] = { 0 };
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x++)
         {
             if ((x + y) & 1)
@@ -943,7 +943,7 @@ static void match_by_histogram(struct raw_info raw_info, uint32_t * raw_buffer_3
         int *native_row = native + row;
         int *interp_row = interp + row;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x += 3)
         {
             int pa = raw_get_pixel_20to16(x, y-2) - black;
@@ -1144,7 +1144,7 @@ static int match_exposures(struct raw_info raw_info, uint32_t * raw_buffer_32, i
     {
         int bright_row = BRIGHT_ROW;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x++)
         {
             int p = raw_get_pixel32(x, y);
@@ -1744,7 +1744,7 @@ static inline void mean23_interpolate(struct raw_info raw_info, uint32_t * raw_b
         int white = !BRIGHT_ROW ? white_darkened : raw_info.white_level;
         int base_y = y * w;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 2; x < w-3; x += 2)
         {
 
@@ -1862,7 +1862,7 @@ static inline void fullres_reconstruction(struct raw_info raw_info, uint32_t * f
         int bright_row = BRIGHT_ROW;
         int row = y * w;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x ++)
         {
             int idx = row + x;
@@ -2229,7 +2229,7 @@ static inline int mix_images(struct raw_info raw_info, uint32_t* fullres, uint32
     {
         int row = y * w;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x ++)
         {
             int idx = row + x;
@@ -2273,7 +2273,7 @@ static inline int mix_images(struct raw_info raw_info, uint32_t* fullres, uint32
     {
         int row = y * w;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x ++)
         {
             int idx = row + x;
@@ -2292,7 +2292,7 @@ static inline int mix_images(struct raw_info raw_info, uint32_t* fullres, uint32
         int row_m1 = (y-1) * w;
         int row_p1 = (y+1) * w;
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 3; x < w-3; x++)
         {
             int idx = row + x;
@@ -2371,7 +2371,7 @@ static inline void final_blend(struct raw_info raw_info, uint32_t* raw_buffer_32
         uint32_t *dark_row = &dark[y * w];
         uint16_t *overexposed_row = &overexposed[y * w];
 
-        #pragma omp simd if(USE_OMP)
+        #pragma omp simd
         for (int x = 0; x < w; x++)
         {
             /* high-iso image (for measuring signal level) */
