@@ -1,0 +1,94 @@
+name: Windows Bridge Helper
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "resolve-bridge-windows" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 5.15.2 with MinGW 8.1
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_mingw81'
+          tools: 'tools_mingw81'
+          cache: true
+
+      - name: Build MLVApp
+        run: |
+          New-Item -ItemType Directory -Force -Path platform/build | Out-Null
+          Push-Location platform/build
+          $qmake = (Get-Command qmake).Source
+          Write-Host "qmake: $qmake"
+          [Console]::WriteLine((& $qmake -v) -join "`n")
+          & $qmake "$env:GITHUB_WORKSPACE\platform\qt\MLVApp.pro" -r "CONFIG+=release" "CONFIG-=debug"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $makeCmd = Get-Command mingw32-make -ErrorAction SilentlyContinue
+          if (-not $makeCmd) { $makeCmd = Get-Command make }
+          Write-Host "make: $($makeCmd.Source)"
+          & $makeCmd.Source -j2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Assemble Windows runtime
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'platform\build\release'
+          $exe = Join-Path $release 'MLVApp.exe'
+          if (-not (Test-Path $exe)) { throw "MLVApp.exe was not produced at $exe" }
+          $windeployqt = (Get-Command windeployqt).Source
+          & $windeployqt --release --no-translations --no-opengl-sw --compiler-runtime $exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $gxx = (Get-Command g++).Source
+          $toolBin = Split-Path $gxx
+          foreach ($name in @('libgomp-1.dll','libstdc++-6.dll','libgcc_s_seh-1.dll','libwinpthread-1.dll')) {
+            $source = Join-Path $toolBin $name
+            if (Test-Path $source) { Copy-Item $source $release -Force }
+            else { Write-Host "toolchain DLL not found (not fatal): $name in $toolBin" }
+          }
+          Expand-Archive "$env:GITHUB_WORKSPACE\platform\qt\FFmpeg\ffmpegWin64.zip" -DestinationPath $release -Force
+          Expand-Archive "$env:GITHUB_WORKSPACE\platform\qt\raw2mlv\raw2mlvWin64.zip" -DestinationPath $release -Force
+          Get-ChildItem $release | Select-Object Name,Length | Format-Table -AutoSize
+
+      - name: Smoke-test headless CLI
+        run: |
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'platform\build\release\MLVApp.exe'
+          $help = & $exe --batch --help 2>&1 | Out-String
+          $code = $LASTEXITCODE
+          Write-Host $help
+          if ($code -ne 0) { throw "MLVApp --batch --help exited $code" }
+          foreach ($flag in @('--thumbnail','--batch','--export-video','--bake-stretch')) {
+            if ($help -notmatch [regex]::Escape($flag)) { throw "Help output is missing $flag" }
+          }
+          Write-Host 'Headless CLI smoke test passed.'
+
+      - name: Package runtime
+        run: |
+          $release = Join-Path $env:GITHUB_WORKSPACE 'platform\build\release'
+          $dist = Join-Path $env:GITHUB_WORKSPACE 'dist\MLVApp-Windows-x64'
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          Copy-Item "$release\*" $dist -Recurse -Force
+          Compress-Archive -Path "$dist\*" -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'dist\MLVApp-Windows-x64.zip') -Force
+          Get-FileHash "$env:GITHUB_WORKSPACE\dist\MLVApp-Windows-x64.zip" -Algorithm SHA256 | Format-List
+
+      - name: Upload Windows helper
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlvapp-windows-x64
+          path: |
+            dist/MLVApp-Windows-x64.zip
+            dist/MLVApp-Windows-x64/**
+          if-no-files-found: error
+          retention-days: 14
