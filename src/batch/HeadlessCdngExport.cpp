@@ -16,6 +16,7 @@
 #include <QThread>
 
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 
 namespace {
