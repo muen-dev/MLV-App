@@ -150,12 +150,21 @@ typedef uint16x8_t vec_u16_t;
 #define HAS_SIMD 1
 #elif defined(__SSE2__) || defined(_M_X64) || defined(__x86_64__)
 typedef uint16_t vec_u16_t __attribute__((vector_size(16)));
-#if defined(__clang__) && __has_builtin(__builtin_elementwise_min) && __has_builtin(__builtin_elementwise_max)
+#if defined(__clang__)
+#if __has_builtin(__builtin_elementwise_min) && __has_builtin(__builtin_elementwise_max)
 #define VEC_SORT(a, b) { \
     vec_u16_t _mn = __builtin_elementwise_min(a, b); \
     vec_u16_t _mx = __builtin_elementwise_max(a, b); \
     a = _mn; b = _mx; \
 }
+#else
+#define VEC_SORT(a, b) { \
+    vec_u16_t _m = (a < b); \
+    vec_u16_t _mn = (a & _m) | (b & ~_m); \
+    vec_u16_t _mx = (b & _m) | (a & ~_m); \
+    a = _mn; b = _mx; \
+}
+#endif
 #else
 #define VEC_SORT(a, b) { \
     vec_u16_t _m = (a < b); \

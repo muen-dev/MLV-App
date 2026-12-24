@@ -12,8 +12,12 @@
 
 typedef int v4i __attribute__((vector_size(16)));
 
-#if defined(__clang__) && __has_builtin(__builtin_elementwise_min) && __has_builtin(__builtin_elementwise_max)
+#if defined(__clang__)
+#if __has_builtin(__builtin_elementwise_min) && __has_builtin(__builtin_elementwise_max)
 #define VSORT(a,b) { v4i _t = __builtin_elementwise_min((a),(b)); (b) = __builtin_elementwise_max((a),(b)); (a) = _t; }
+#else
+#define VSORT(a,b) { v4i _m = ((a) < (b)); v4i _min = ((a) & _m) | ((b) & ~_m); v4i _max = ((b) & _m) | ((a) & ~_m); (a) = _min; (b) = _max; }
+#endif
 #else
 #define VSORT(a,b) { v4i _m = ((a) < (b)); v4i _min = ((a) & _m) | ((b) & ~_m); v4i _max = ((b) & _m) | ((a) & ~_m); (a) = _min; (b) = _max; }
 #endif
